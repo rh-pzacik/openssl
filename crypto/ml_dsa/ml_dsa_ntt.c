@@ -13,7 +13,11 @@
 
 /*
  * Function pointer types for NTT operations.
+<<<<<<< HEAD
  * These allow selecting scalar implementations at initialization time.
+=======
+ * These allow selecting AVX2 or scalar implementations at initialization time.
+>>>>>>> 8181b74cbd (Vectorize (inverse) NTT in ML-DSA)
  */
 typedef void (*ml_dsa_poly_ntt_fn)(POLY *p);
 typedef void (*ml_dsa_poly_ntt_inverse_fn)(POLY *p);
@@ -226,7 +230,7 @@ static void poly_ntt_inverse_ppc64le_wrapper(POLY *p)
 #endif
 
 /*
- * Initialize NTT function pointers to PPC implementations if available.
+ * Initialize NTT function pointers to PPC or AVX2 implementations if available.
  * Scalar implementations are used by default.
  */
 static void ml_dsa_ntt_init(void)
@@ -236,6 +240,13 @@ static void ml_dsa_ntt_init(void)
         poly_ntt_impl = poly_ntt_ppc64le_wrapper;
         poly_ntt_inverse_impl = poly_ntt_inverse_ppc64le_wrapper;
         poly_ntt_mult_impl = poly_ntt_mult_ppc64le_wrapper;
+    }
+#endif
+#ifdef VX_COMPILER_SUPPORT_VEC128
+    if (S390X_VX_CAPABLE) {
+        poly_ntt_impl = ossl_ml_dsa_poly_ntt_vec128;
+        poly_ntt_inverse_impl = ossl_ml_dsa_poly_ntt_inverse_vec128;
+        poly_ntt_mult_impl = ossl_poly_ntt_mult_scalar_vec128;
     }
 #endif
 }
